@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
@@ -64,5 +65,58 @@ public class OpenApiTests
 
         Assert.NotNull(informationalVersion);
         Assert.Equal("1.4.1", informationalVersion.Split('+')[0]);
+    }
+
+    [Fact]
+    public async Task VulnerabilityScan_FindsNoVulnerablePackage_WhenTransitivePackagesIncluded()
+    {
+        var projectPath = FindRepositoryFile(Path.Combine("src", "TSQR.Common.WebApi", "TSQR.Common.WebApi.csproj"));
+
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo("dotnet")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+            },
+        };
+        process.StartInfo.ArgumentList.Add("list");
+        process.StartInfo.ArgumentList.Add(projectPath);
+        process.StartInfo.ArgumentList.Add("package");
+        process.StartInfo.ArgumentList.Add("--vulnerable");
+        process.StartInfo.ArgumentList.Add("--include-transitive");
+
+        process.Start();
+        var standardOutput = process.StandardOutput.ReadToEndAsync();
+        var standardError = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        var output = await standardOutput + Environment.NewLine + await standardError;
+        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        Assert.True(process.ExitCode == 0, output);
+        Assert.Contains("vulnerable packages", output);
+        Assert.DoesNotContain(lines, line => ContainsWord(line, "High"));
+        Assert.DoesNotContain(lines, line => ContainsWord(line, "Critical"));
+    }
+
+    private static bool ContainsWord(string line, string word) =>
+        line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(word);
+
+    private static string FindRepositoryFile(string relativePath)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var candidate = Path.Combine(directory.FullName, relativePath);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new FileNotFoundException($"{relativePath} was not found above {AppContext.BaseDirectory}.");
     }
 }
