@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -52,5 +53,16 @@ public class OpenApiTests
         Assert.True(
             loadedVersion >= MinimumOpenApiVersion,
             $"Microsoft.OpenApi {loadedVersion} is older than {MinimumOpenApiVersion}.");
+    }
+
+    [Fact]
+    public void TsqrCommonWebApi_AssemblyVersion_IsPackageVersion141()
+    {
+        var informationalVersion = typeof(TsqrApiDefaultsOptions).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
+
+        Assert.NotNull(informationalVersion);
+        Assert.Equal("1.4.1", informationalVersion.Split('+')[0]);
     }
 }
