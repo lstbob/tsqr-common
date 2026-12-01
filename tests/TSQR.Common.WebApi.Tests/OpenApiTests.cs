@@ -57,14 +57,14 @@ public class OpenApiTests
     }
 
     [Fact]
-    public void TsqrCommonWebApi_AssemblyVersion_IsPackageVersion141()
+    public void TsqrCommonWebApi_AssemblyVersion_IsPackageVersion150()
     {
         var informationalVersion = typeof(TsqrApiDefaultsOptions).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
             .InformationalVersion;
 
         Assert.NotNull(informationalVersion);
-        Assert.Equal("1.4.1", informationalVersion.Split('+')[0]);
+        Assert.Equal("1.5.0", informationalVersion.Split('+')[0]);
     }
 
     [Fact]

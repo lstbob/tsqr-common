@@ -54,7 +54,7 @@ public static class TsqrApiDefaultsExtensions
         builder.Services.AddTsqrCorrelation();
         builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
-        builder.Services.AddTsqrJwtAuthentication(builder.Configuration);
+        builder.Services.AddTsqrJwtAuthentication(builder.Configuration, builder.Environment);
         builder.Services.AddAuthorization(authorization =>
         {
             authorization.FallbackPolicy = new AuthorizationPolicyBuilder()

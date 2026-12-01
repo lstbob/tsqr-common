@@ -3,8 +3,11 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -15,6 +18,7 @@ public class JwtAuthenticationTests
     private const string Issuer = "tsqr-autheo";
     private const string Audience = "tsqr-tool-lib";
     private const string KeyId = "test-key-1";
+    private const string SymmetricKey = "test-key-at-least-32-characters-long!!";
 
     [Fact]
     public async Task Rs256Token_WithMatchingKid_ValidatesWithPublicKey()
@@ -202,22 +206,163 @@ public class JwtAuthenticationTests
     }
 
     [Fact]
-    public async Task LegacyHmacToken_StillValidates()
+    public async Task HmacToken_ValidatesInDevelopment_WhenNoPublicKeyIsConfigured()
     {
-        const string key = "test-key-at-least-32-characters-long!!";
-        var parameters = CreateParameters(new Dictionary<string, string?>
-        {
-            ["Jwt:Issuer"] = Issuer,
-            ["Jwt:Audience"] = Audience,
-            ["Jwt:Key"] = key,
-        });
-        var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
-        var token = CreateToken(
-            new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
+        var parameters = CreateParameters(
+            new Dictionary<string, string?>
+            {
+                ["Jwt:Issuer"] = Issuer,
+                ["Jwt:Audience"] = Audience,
+                ["Jwt:Key"] = SymmetricKey,
+            },
+            new FakeHostEnvironment(Environments.Development));
+        var token = CreateHs256Token(Encoding.UTF8.GetBytes(SymmetricKey));
 
         var result = await new JwtSecurityTokenHandler().ValidateTokenAsync(token, parameters);
 
         Assert.True(result.IsValid, result.Exception?.Message);
+    }
+
+    [Fact]
+    public async Task HmacToken_IsRejected_WhenRs256PublicKeyIsConfigured()
+    {
+        using var rsa = RSA.Create(2048);
+        var parameters = CreateParameters(new Dictionary<string, string?>
+        {
+            ["Jwt:Issuer"] = Issuer,
+            ["Jwt:Audience"] = Audience,
+            ["Jwt:PublicKey"] = rsa.ExportSubjectPublicKeyInfoPem(),
+            ["Jwt:KeyId"] = KeyId,
+            ["Jwt:Key"] = SymmetricKey,
+        });
+        var token = CreateHs256Token(Encoding.UTF8.GetBytes(SymmetricKey), KeyId);
+
+        var result = await new JwtSecurityTokenHandler().ValidateTokenAsync(token, parameters);
+
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public async Task HmacToken_IsRejected_InDevelopment_WhenRs256PublicKeyIsConfigured()
+    {
+        using var rsa = RSA.Create(2048);
+        var parameters = CreateParameters(
+            new Dictionary<string, string?>
+            {
+                ["Jwt:Issuer"] = Issuer,
+                ["Jwt:Audience"] = Audience,
+                ["Jwt:PublicKey"] = rsa.ExportSubjectPublicKeyInfoPem(),
+                ["Jwt:KeyId"] = KeyId,
+                ["Jwt:Key"] = SymmetricKey,
+            },
+            new FakeHostEnvironment(Environments.Development));
+        var token = CreateHs256Token(Encoding.UTF8.GetBytes(SymmetricKey), KeyId);
+
+        var result = await new JwtSecurityTokenHandler().ValidateTokenAsync(token, parameters);
+
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public async Task HmacToken_IsRejected_WhenRs256KeyRingIsConfigured()
+    {
+        using var rsa = RSA.Create(2048);
+        var encodedPem = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(rsa.ExportSubjectPublicKeyInfoPem()));
+        var parameters = CreateParameters(new Dictionary<string, string?>
+        {
+            ["Jwt:Issuer"] = Issuer,
+            ["Jwt:Audience"] = Audience,
+            ["Jwt:PublicKeys"] = $"{KeyId}={encodedPem}",
+            ["Jwt:Key"] = SymmetricKey,
+        });
+        var token = CreateHs256Token(Encoding.UTF8.GetBytes(SymmetricKey), KeyId);
+
+        var result = await new JwtSecurityTokenHandler().ValidateTokenAsync(token, parameters);
+
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public async Task HmacToken_SignedWithPublicKeyBytes_IsRejected()
+    {
+        using var rsa = RSA.Create(2048);
+        var publicPem = rsa.ExportSubjectPublicKeyInfoPem();
+        var parameters = CreateParameters(new Dictionary<string, string?>
+        {
+            ["Jwt:Issuer"] = Issuer,
+            ["Jwt:Audience"] = Audience,
+            ["Jwt:PublicKey"] = publicPem,
+            ["Jwt:KeyId"] = KeyId,
+        });
+        var token = CreateHs256Token(Encoding.UTF8.GetBytes(publicPem), KeyId);
+
+        var result = await new JwtSecurityTokenHandler().ValidateTokenAsync(token, parameters);
+
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void VerifierConfiguration_InProduction_WithOnlySymmetricKey_Throws()
+    {
+        var configuration = BuildSymmetricOnlyConfiguration();
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new ServiceCollection().AddTsqrJwtAuthentication(
+                configuration,
+                new FakeHostEnvironment(Environments.Production)));
+
+        Assert.Contains("RS256", exception.Message);
+    }
+
+    [Fact]
+    public void VerifierConfiguration_InStaging_WithOnlySymmetricKey_Throws()
+    {
+        var configuration = BuildSymmetricOnlyConfiguration();
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new ServiceCollection().AddTsqrJwtAuthentication(
+                configuration,
+                new FakeHostEnvironment(Environments.Staging)));
+
+        Assert.Contains("RS256", exception.Message);
+    }
+
+    [Fact]
+    public void VerifierConfiguration_WithoutEnvironment_WithOnlySymmetricKey_Throws()
+    {
+        var configuration = BuildSymmetricOnlyConfiguration();
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new ServiceCollection().AddTsqrJwtAuthentication(configuration));
+
+        Assert.Contains("RS256", exception.Message);
+    }
+
+    [Fact]
+    public void ApiDefaults_InProduction_WithoutPublicKey_DoesNotStart()
+    {
+        var builder = CreateApiBuilder(Environments.Production);
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => builder.AddTsqrApiDefaults(WithoutDatabase));
+
+        Assert.Contains("RS256", exception.Message);
+    }
+
+    [Fact]
+    public void ApiDefaults_InDevelopment_WithSymmetricKey_Starts()
+    {
+        var builder = CreateApiBuilder(Environments.Development);
+
+        builder.AddTsqrApiDefaults(WithoutDatabase);
+
+        using var provider = builder.Services.BuildServiceProvider();
+        var parameters = provider
+            .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+            .Get(JwtBearerDefaults.AuthenticationScheme)
+            .TokenValidationParameters;
+        Assert.Contains(SecurityAlgorithms.HmacSha256, parameters.ValidAlgorithms);
     }
 
     [Fact]
@@ -278,6 +423,23 @@ public class JwtAuthenticationTests
     }
 
     [Fact]
+    public void VerifierConfiguration_InDevelopment_RequiresAKey()
+    {
+        var configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["Jwt:Issuer"] = Issuer,
+            ["Jwt:Audience"] = Audience,
+        });
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new ServiceCollection().AddTsqrJwtAuthentication(
+                configuration,
+                new FakeHostEnvironment(Environments.Development)));
+
+        Assert.Contains("Jwt:PublicKey", exception.Message);
+    }
+
+    [Fact]
     public void VerifierConfiguration_RejectsShortSymmetricKey()
     {
         var configuration = BuildConfiguration(new Dictionary<string, string?>
@@ -286,7 +448,9 @@ public class JwtAuthenticationTests
         });
 
         var exception = Assert.Throws<InvalidOperationException>(
-            () => new ServiceCollection().AddTsqrJwtAuthentication(configuration));
+            () => new ServiceCollection().AddTsqrJwtAuthentication(
+                configuration,
+                new FakeHostEnvironment(Environments.Development)));
 
         Assert.Contains("32", exception.Message);
     }
@@ -306,12 +470,16 @@ public class JwtAuthenticationTests
     }
 
     private static TokenValidationParameters CreateParameters(
-        Dictionary<string, string?> values)
+        Dictionary<string, string?> values,
+        IHostEnvironment? environment = null)
     {
         var configuration = BuildConfiguration(values);
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddTsqrJwtAuthentication(configuration);
+        if (environment is null)
+            services.AddTsqrJwtAuthentication(configuration);
+        else
+            services.AddTsqrJwtAuthentication(configuration, environment);
         using var provider = services.BuildServiceProvider();
 
         return provider
@@ -322,6 +490,43 @@ public class JwtAuthenticationTests
 
     private static IConfiguration BuildConfiguration(Dictionary<string, string?> values) =>
         new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+
+    private static IConfiguration BuildSymmetricOnlyConfiguration() =>
+        BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["Jwt:Issuer"] = Issuer,
+            ["Jwt:Audience"] = Audience,
+            ["Jwt:Key"] = SymmetricKey,
+        });
+
+    private static WebApplicationBuilder CreateApiBuilder(string environmentName)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            EnvironmentName = environmentName,
+        });
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Jwt:Issuer"] = Issuer,
+            ["Jwt:Audience"] = Audience,
+            ["Jwt:Key"] = SymmetricKey,
+            ["Jwt:PublicKeys"] = null,
+            ["Jwt:PublicKey"] = null,
+            ["Jwt:PublicKeyBase64"] = null,
+            ["Jwt:PublicKeyPath"] = null,
+        });
+        return builder;
+    }
+
+    private static void WithoutDatabase(TsqrApiDefaultsOptions options) =>
+        options.AddDatabaseHealthCheck = false;
+
+    private static string CreateHs256Token(byte[] secret, string? keyId = null)
+    {
+        var signingKey = new SymmetricSecurityKey(secret) { KeyId = keyId };
+        return CreateToken(
+            new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256));
+    }
 
     private static string CreateRs256Token(
         RSA rsa,
@@ -347,5 +552,13 @@ public class JwtAuthenticationTests
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private sealed class FakeHostEnvironment(string environmentName) : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = environmentName;
+        public string ApplicationName { get; set; } = "TSQR.Common.WebApi.Tests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }
