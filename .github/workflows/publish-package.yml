@@ -18,6 +18,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.versions.outputs.packages }}
 
     steps:
       - name: Check out
@@ -38,9 +40,27 @@ jobs:
           dotnet pack src/TSQR.Common/TSQR.Common.csproj -c Release -o ./artifacts
           dotnet pack src/TSQR.Common.WebApi/TSQR.Common.WebApi.csproj -c Release -o ./artifacts
 
+      - name: List packages
+        id: versions
+        run: |
+          packages=""
+          for file in ./artifacts/*.nupkg; do
+            name=$(basename "$file" .nupkg)
+            packages="$packages $(echo "$name" | sed -E 's/\.([0-9])/@\1/')"
+          done
+          echo "packages=${packages# }" >> "$GITHUB_OUTPUT"
+
       - name: Publish to GitHub Packages
         run: >
           dotnet nuget push ./artifacts/*.nupkg
           --source "https://nuget.pkg.github.com/lstbob/index.json"
           --api-key "${{ secrets.GITHUB_TOKEN }}"
           --skip-duplicate
+
+  update-dependents:
+    needs: publish
+    uses: lstbob/tsqr-sdlc/.github/workflows/update-dependents.yml@main
+    with:
+      packages: ${{ needs.publish.outputs.packages }}
+    secrets:
+      TSQR_AUTOMATION_TOKEN: ${{ secrets.TSQR_AUTOMATION_TOKEN }}
