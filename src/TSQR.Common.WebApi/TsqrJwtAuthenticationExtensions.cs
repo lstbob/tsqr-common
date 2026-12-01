@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 
 namespace TSQR.Common.WebApi;
@@ -12,18 +13,29 @@ public static class TsqrJwtAuthenticationExtensions
     public const string DefaultAudience = "tsqr-services";
     public const string DefaultKeyId = "tsqr-autheo-v1";
 
-    /// <summary>
-    /// Registers the suite-wide JWT bearer authentication scheme using the
-    /// standard <c>Jwt</c> configuration section. Each service must set
-    /// <c>Jwt:Audience</c> to its own <c>tsqr-&lt;service&gt;</c> audience (the
-    /// gateway uses <c>tsqr-gateway</c>); the default is only a legacy
-    /// fallback. RS256 public-key validation is used when
-    /// <c>Jwt:PublicKeys</c>, <c>Jwt:PublicKey</c> (or the base64/path variant)
-    /// is configured; the legacy symmetric <c>Jwt:Key</c> remains supported.
-    /// </summary>
+    /// <summary>Registers JWT bearer authentication that accepts only RS256 tokens.</summary>
     public static IServiceCollection AddTsqrJwtAuthentication(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration) =>
+        AddTsqrJwtAuthenticationCore(services, configuration, allowSymmetricKey: false);
+
+    /// <summary>Registers JWT bearer authentication; the symmetric Jwt:Key is accepted only in Development.</summary>
+    public static IServiceCollection AddTsqrJwtAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        return AddTsqrJwtAuthenticationCore(
+            services,
+            configuration,
+            allowSymmetricKey: environment.IsDevelopment());
+    }
+
+    private static IServiceCollection AddTsqrJwtAuthenticationCore(
+        IServiceCollection services,
+        IConfiguration configuration,
+        bool allowSymmetricKey)
     {
         var jwtSection = configuration.GetSection("Jwt");
         var jwtIssuer = jwtSection["Issuer"] ?? DefaultIssuer;
@@ -69,6 +81,9 @@ public static class TsqrJwtAuthenticationExtensions
         }
         else
         {
+            if (!allowSymmetricKey)
+                throw new InvalidOperationException(
+                    "An RS256 public key must be configured: set Jwt:PublicKeys, Jwt:PublicKey, Jwt:PublicKeyBase64 or Jwt:PublicKeyPath. The symmetric Jwt:Key is accepted only in the Development environment.");
             var jwtKey = jwtSection["Key"]
                 ?? throw new InvalidOperationException(
                     "JWT Key or Jwt:PublicKey must be configured.");
