@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +51,21 @@ public static class TsqrApiDefaultsExtensions
                 json.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
             });
         }
+
+        var trustedNetworks = ParseTrustedNetworks(
+            options.TrustedProxyNetworks.Concat(
+                SplitList(builder.Configuration["ForwardedHeaders:TrustedNetworks"])));
+        builder.Services.Configure<ForwardedHeadersOptions>(forwarded =>
+        {
+            forwarded.ForwardedHeaders = trustedNetworks.Count == 0
+                ? ForwardedHeaders.None
+                : ForwardedHeaders.XForwardedFor;
+            forwarded.ForwardLimit = 1;
+            forwarded.KnownProxies.Clear();
+            forwarded.KnownIPNetworks.Clear();
+            foreach (var network in trustedNetworks)
+                forwarded.KnownIPNetworks.Add(network);
+        });
 
         builder.Services.AddTsqrCorrelation();
         builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
@@ -203,6 +219,7 @@ public static class TsqrApiDefaultsExtensions
                 app.MapOpenApi().AllowAnonymous();
         }
 
+        app.UseForwardedHeaders();
         app.UseExceptionHandler();
         app.UseTsqrCorrelation();
         app.UseHttpsRedirection();
@@ -223,5 +240,24 @@ public static class TsqrApiDefaultsExtensions
         }).AllowAnonymous();
 
         return app;
+    }
+
+    private static IEnumerable<string> SplitList(string? value) =>
+        (value ?? string.Empty).Split(
+            new[] { ';', ',' },
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static List<System.Net.IPNetwork> ParseTrustedNetworks(IEnumerable<string> values)
+    {
+        var networks = new List<System.Net.IPNetwork>();
+        foreach (var value in values)
+        {
+            if (!System.Net.IPNetwork.TryParse(value.Trim(), out var network))
+                throw new InvalidOperationException(
+                    $"Trusted proxy network '{value}' is not a valid CIDR network.");
+            networks.Add(network);
+        }
+
+        return networks;
     }
 }
