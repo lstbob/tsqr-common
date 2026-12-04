@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Http;
 using TSQR.Common.DomainKernel;
 
@@ -10,15 +11,15 @@ public sealed class HttpTenantContext(IHttpContextAccessor accessor) : ITenantCo
 {
     public CommunityId CommunityId =>
         Resolve(out var communityId, out var failure)
-            ? communityId
+            ? communityId!
             : throw new TenantClaimException(failure);
 
-    public bool TryGetCommunityId(out CommunityId communityId) =>
+    public bool TryGetCommunityId([NotNullWhen(true)] out CommunityId? communityId) =>
         Resolve(out communityId, out _);
 
-    private bool Resolve(out CommunityId communityId, out TenantClaimFailure failure)
+    private bool Resolve(out CommunityId? communityId, out TenantClaimFailure failure)
     {
-        communityId = null!;
+        communityId = null;
         failure = TenantClaimFailure.Missing;
 
         var values = accessor.HttpContext?.User
@@ -35,7 +36,7 @@ public sealed class HttpTenantContext(IHttpContextAccessor accessor) : ITenantCo
         if (values.Count > 1 || !CommunityId.TryParse(values[0], out var parsed))
             return false;
 
-        communityId = parsed!;
+        communityId = parsed;
         return true;
     }
 }

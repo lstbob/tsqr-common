@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using TSQR.Common.DomainKernel;
 
 namespace TSQR.Common.WebApi.Tenancy;
@@ -12,5 +13,5 @@ public interface ITenantContext
     /// </summary>
     CommunityId CommunityId { get; }
 
-    bool TryGetCommunityId(out CommunityId communityId);
+    bool TryGetCommunityId([NotNullWhen(true)] out CommunityId? communityId);
 }
