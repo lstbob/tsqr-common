@@ -18,6 +18,7 @@ using TSQR.Common.Authorization;
 using TSQR.Common.WebApi.Authorization;
 using TSQR.Common.WebApi.Correlation;
 using TSQR.Common.WebApi.HealthChecks;
+using TSQR.Common.WebApi.Tenancy;
 
 namespace TSQR.Common.WebApi;
 
@@ -52,6 +53,7 @@ public static class TsqrApiDefaultsExtensions
         }
 
         builder.Services.AddTsqrCorrelation();
+        builder.Services.AddTsqrTenancy();
         builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
         builder.Services.AddTsqrJwtAuthentication(builder.Configuration, builder.Environment);

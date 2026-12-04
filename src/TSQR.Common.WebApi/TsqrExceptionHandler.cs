@@ -5,12 +5,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TSQR.Common.Exceptions;
 using TSQR.Common.WebApi.Correlation;
+using TSQR.Common.WebApi.Tenancy;
 
 namespace TSQR.Common.WebApi;
 
 /// <summary>
 /// Maps unhandled exceptions to RFC 7807 problem details. Optimistic
-/// concurrency conflicts are mapped to HTTP 409; everything else becomes a
+/// concurrency conflicts are mapped to HTTP 409, a missing or invalid tenant
+/// claim to HTTP 403; everything else becomes a
 /// generic HTTP 500 without leaking implementation details.
 /// </summary>
 public sealed class TsqrExceptionHandler(ILogger<TsqrExceptionHandler> logger) : IExceptionHandler
@@ -35,6 +37,26 @@ public sealed class TsqrExceptionHandler(ILogger<TsqrExceptionHandler> logger) :
                 exception.Message,
                 "https://httpstatuses.com/409",
                 conflict.EntityName,
+                cancellationToken);
+
+            return true;
+        }
+
+        if (exception is TenantClaimException tenant)
+        {
+            logger.LogWarning(
+                "Tenant claim {Failure} on {Method} {Path}",
+                tenant.Failure,
+                httpContext.Request.Method,
+                httpContext.Request.Path);
+
+            await WriteProblemAsync(
+                httpContext,
+                StatusCodes.Status403Forbidden,
+                "Forbidden",
+                "A valid community_id claim is required.",
+                "https://httpstatuses.com/403",
+                entityName: null,
                 cancellationToken);
 
             return true;
@@ -87,6 +109,6 @@ public sealed class TsqrExceptionHandler(ILogger<TsqrExceptionHandler> logger) :
         if (!string.IsNullOrWhiteSpace(entityName))
             problem.Extensions["entity"] = entityName;
 
-        await context.Response.WriteAsJsonAsync(problem, cancellationToken);
+        await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken);
     }
 }
