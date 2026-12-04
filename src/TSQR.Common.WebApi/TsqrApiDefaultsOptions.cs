@@ -40,6 +40,11 @@ public sealed class TsqrApiDefaultsOptions
     /// <summary>Path for the readiness endpoint.</summary>
     public string ReadyHealthPath { get; set; } = "/api/health/ready";
 
+    /// <summary>
+    /// CIDR networks whose peers may set X-Forwarded-For. List only the gateway network.
+    /// </summary>
+    public IList<string> TrustedProxyNetworks { get; } = new List<string>();
+
     /// <summary>Additional authorization policies/configuration for the host.</summary>
     public Action<AuthorizationOptions>? ConfigureAuthorization { get; set; }
 }
