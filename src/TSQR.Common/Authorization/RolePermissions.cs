@@ -20,7 +20,8 @@ public static class RolePermissions
                 Permissions.ToolsManage,
                 Permissions.ToolsOperate,
                 Permissions.CommunitiesManage,
-                Permissions.SupportManage),
+                Permissions.SupportManage,
+                Permissions.SoupKitchenManage),
             ["Repairman"] = Set(
                 Permissions.ReservationsSelfService,
                 Permissions.ReservationsConfirmPickup,

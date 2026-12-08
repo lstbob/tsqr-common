@@ -25,6 +25,7 @@ public static class Permissions
     public const string CommunitiesManage = "communities.manage";
     public const string GeographyManage = "geography.manage";
     public const string SupportManage = "support.manage";
+    public const string SoupKitchenManage = "soupkitchen.manage";
 
     /// <summary>Every permission known to the current release.</summary>
     public static readonly IReadOnlyList<string> All =
@@ -42,5 +43,6 @@ public static class Permissions
         CommunitiesManage,
         GeographyManage,
         SupportManage,
+        SoupKitchenManage,
     ];
 }
