@@ -97,6 +97,16 @@ public class RabbitMqIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_message_with_no_bound_queue_is_confirmed()
+    {
+        using var provider = BuildProvider();
+        await StartHostedAsync(provider);
+        var transport = provider.GetRequiredService<IIntegrationEventTransport>();
+
+        await transport.PublishAsync(TestSupport.Message(type: "nobody.listens.v1"));
+    }
+
+    [Fact]
     public async Task A_missing_confirm_against_a_real_broker_raises_an_error()
     {
         using var provider = BuildProvider();

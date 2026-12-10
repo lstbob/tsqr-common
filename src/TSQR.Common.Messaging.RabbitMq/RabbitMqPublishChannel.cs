@@ -25,7 +25,7 @@ public sealed class RabbitMqPublishChannel : IRabbitMqPublishChannel, IAsyncDisp
         var channel = await GetChannelAsync(ct);
         try
         {
-            await channel.BasicPublishAsync(exchange, routingKey, true, properties, body, ct);
+            await channel.BasicPublishAsync(exchange, routingKey, false, properties, body, ct);
             return true;
         }
         catch (PublishException)
