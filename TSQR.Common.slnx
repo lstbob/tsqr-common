@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TSQR.Common.Messaging.RabbitMq/TSQR.Common.Messaging.RabbitMq.csproj" />
     <Project Path="src/TSQR.Common.WebApi/TSQR.Common.WebApi.csproj" />
     <Project Path="src/TSQR.Common/TSQR.Common.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TSQR.Common.DomainKernel.Tests/TSQR.Common.DomainKernel.Tests.csproj" />
+    <Project Path="tests/TSQR.Common.Messaging.RabbitMq.Tests/TSQR.Common.Messaging.RabbitMq.Tests.csproj" />
     <Project Path="tests/TSQR.Common.WebApi.Tests/TSQR.Common.WebApi.Tests.csproj" />
   </Folder>
 </Solution>

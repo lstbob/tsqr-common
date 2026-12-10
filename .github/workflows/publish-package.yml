@@ -6,8 +6,10 @@ on:
     paths:
       - 'src/TSQR.Common/**'
       - 'src/TSQR.Common.WebApi/**'
+      - 'src/TSQR.Common.Messaging.RabbitMq/**'
       - 'tests/TSQR.Common.DomainKernel.Tests/**'
       - 'tests/TSQR.Common.WebApi.Tests/**'
+      - 'tests/TSQR.Common.Messaging.RabbitMq.Tests/**'
       - '.github/workflows/publish-package.yml'
   workflow_dispatch:
 
@@ -34,11 +36,13 @@ jobs:
         run: |
           dotnet test tests/TSQR.Common.DomainKernel.Tests/TSQR.Common.DomainKernel.Tests.csproj -c Release
           dotnet test tests/TSQR.Common.WebApi.Tests/TSQR.Common.WebApi.Tests.csproj -c Release
+          dotnet test tests/TSQR.Common.Messaging.RabbitMq.Tests/TSQR.Common.Messaging.RabbitMq.Tests.csproj -c Release
 
       - name: Pack
         run: |
           dotnet pack src/TSQR.Common/TSQR.Common.csproj -c Release -o ./artifacts
           dotnet pack src/TSQR.Common.WebApi/TSQR.Common.WebApi.csproj -c Release -o ./artifacts
+          dotnet pack src/TSQR.Common.Messaging.RabbitMq/TSQR.Common.Messaging.RabbitMq.csproj -c Release -o ./artifacts
 
       - name: List packages
         id: versions
