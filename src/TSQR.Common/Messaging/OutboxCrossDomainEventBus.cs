@@ -22,9 +22,12 @@ public sealed class OutboxCrossDomainEventBus(IOutboxStore outboxStore) : ICross
         var payload = JsonSerializer.Serialize(integrationEvent, eventType, JsonOptions);
         var message = new OutboxMessage(
             integrationEvent.EventId,
-            eventType.FullName ?? eventType.Name,
+            IntegrationEventNames.For(eventType),
             payload,
-            integrationEvent.OccurredOn);
+            integrationEvent.OccurredOn,
+            EventVersion: integrationEvent.EventVersion,
+            CommunityId: integrationEvent.CommunityId,
+            CorrelationId: integrationEvent.CorrelationId);
 
         return outboxStore.EnqueueAsync(message, cancellationToken);
     }
