@@ -251,8 +251,10 @@ public class ConsumerIntegrationTests : IClassFixture<ConsumerFixture>
                 ["x-delivery-limit"] = 4,
                 ["x-dead-letter-exchange"] = $"{queue}.dlx",
             });
-        await channel.QueueUnbindAsync(queue, Exchange, "test.topology.v1");
-        await channel.QueueBindAsync(queue, Exchange, "test.topology.v1");
+        var id = Guid.NewGuid();
+        await PublishAsync(channel, "test.topology.v1", id);
+        await WaitUntilAsync(async () =>
+            await ScalarAsync("select count(*) from handled_events where event_id = @e", ("e", id)) == 1);
         await StopAsync(provider);
     }
 }

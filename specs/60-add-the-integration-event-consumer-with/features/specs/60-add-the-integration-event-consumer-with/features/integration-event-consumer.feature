@@ -81,7 +81,7 @@ Feature: Integration-event consumer with inbox and dead-letter queue
     When the consumer topology is built
     Then the routing keys are "tool.loaned.v1" and "tool.returned.v1"
 
-  @unit @REQ-8
+  @integration @REQ-8
   Scenario: The queues and bindings exist once the consumer has started
     Given a running broker
     And a consumer for service "support" with a handler for "tool.loaned.v1"
@@ -153,7 +153,7 @@ Feature: Integration-event consumer with inbox and dead-letter queue
       | a body that is not valid JSON   |
       | the JSON body null              |
 
-  @unit @REQ-13 @REQ-9
+  @integration @REQ-13 @REQ-9
   Scenario: A duplicate message calls the handler one time
     Given a running broker and a PostgreSQL database with the inbox table
     And a started consumer for a new service with a handler that records each call in the database
@@ -162,7 +162,7 @@ Feature: Integration-event consumer with inbox and dead-letter queue
     And the inbox holds exactly one row for the event and the service
     And the queue of the service is empty
 
-  @unit @REQ-14 @REQ-7 @REQ-11
+  @integration @REQ-14 @REQ-7 @REQ-11
   Scenario: A handler that always fails sends the message to the DLQ after the limit
     Given a running broker and a PostgreSQL database with the inbox table
     And a started consumer for a new service with a delivery limit of 2 and a handler that always fails
@@ -172,7 +172,7 @@ Feature: Integration-event consumer with inbox and dead-letter queue
     And the inbox holds no row for the event
     And the handler was called at least once and at most three times
 
-  @unit @REQ-15
+  @integration @REQ-15
   Scenario: A consumer that was stopped gets the messages that arrived while it was down
     Given a running broker and a PostgreSQL database with the inbox table
     And a consumer for a new service that was started and then stopped
