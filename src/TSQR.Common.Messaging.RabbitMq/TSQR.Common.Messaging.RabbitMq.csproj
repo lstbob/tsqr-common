@@ -6,7 +6,8 @@
     <Nullable>enable</Nullable>
 
     <PackageId>TSQR.Common.Messaging.RabbitMq</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Authors>lbobc</Authors>
     <Description>RabbitMQ transport for TSQR integration events.</Description>
     <RepositoryUrl>https://github.com/lstbob/tsqr-common.git</RepositoryUrl>
@@ -21,6 +22,11 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <ItemGroup>
