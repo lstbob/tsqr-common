@@ -1,0 +1,25 @@
+# Requirements
+
+- REQ-1 (unwanted): If the Value of a failed Result<T> is read, then the Result type shall throw an InvalidOperationException.
+- REQ-2 (state): While a Result<T> or a Result is the default value of its type, the Result type shall report IsFailure as true.
+- REQ-3 (state): While a Result<T> or a Result is the default value of its type, the Result type shall return a non-null Error that is not Error.None.
+- REQ-4 (ubiquitous): The Result type shall expose Error.None as an error that is not a ValidationError.
+- REQ-5 (unwanted): If Failure is called with a null error or with Error.None, then the Result type shall throw an ArgumentException.
+- REQ-6 (ubiquitous): The Result type shall provide ConflictError, ForbiddenError and UnauthorizedError as Error types that carry a Code and a Message.
+- REQ-7 (event): When Match is called on a Result<T>, the Result type shall invoke only the function that fits the success or failure state and return its value.
+- REQ-8 (event): When Map is called on a successful Result<T>, the Result type shall return a successful Result with the mapped value.
+- REQ-9 (event): When Map is called on a failed Result<T>, the Result type shall return a failed Result with the same Error and not invoke the function.
+- REQ-10 (event): When Bind is called on a successful Result<T>, the Result type shall return the Result that the bind function returns.
+- REQ-11 (event): When Bind is called on a failed Result<T>, the Result type shall return a failed Result with the same Error and not invoke the function.
+- REQ-12 (event): When ToActionResult is called on a failure with a ValidationError, the ToActionResult mapper shall produce an HTTP 400 problem response.
+- REQ-13 (event): When ToActionResult is called on a failure with an UnauthorizedError, the ToActionResult mapper shall produce an HTTP 401 problem response.
+- REQ-14 (event): When ToActionResult is called on a failure with a ForbiddenError, the ToActionResult mapper shall produce an HTTP 403 problem response.
+- REQ-15 (event): When ToActionResult is called on a failure with a NotFoundError, the ToActionResult mapper shall produce an HTTP 404 problem response.
+- REQ-16 (event): When ToActionResult is called on a failure with a ConflictError, the ToActionResult mapper shall produce an HTTP 409 problem response.
+- REQ-17 (event): When ToActionResult is called on a failure with a DomainError, the ToActionResult mapper shall produce an HTTP 422 problem response.
+- REQ-18 (event): When ToActionResult is called on a failure with an Error type that the mapping table does not list, the ToActionResult mapper shall produce an HTTP 500 problem response with a fixed detail text that has no error message.
+- REQ-19 (event): When ToActionResult writes a problem response, the ToActionResult mapper shall write an application/problem+json body with the status, a title, the error message as detail, and the error code in a code extension.
+- REQ-20 (event): When ToActionResult writes a problem response for a request that has a correlation id, the ToActionResult mapper shall add the traceId and correlationId extensions.
+- REQ-21 (event): When ToActionResult is called on a successful Result<T>, the ToActionResult mapper shall produce an HTTP 200 response with the value.
+- REQ-22 (event): When ToActionResult is called on a successful Result without a value, the ToActionResult mapper shall produce an HTTP 204 response.
+- REQ-23 (event): When ToActionResult is called on a successful Result<T> with a success function, the ToActionResult mapper shall return the response that the success function produces.

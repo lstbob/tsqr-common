@@ -1,10 +1,7 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using TSQR.Common.Exceptions;
-using TSQR.Common.WebApi.Correlation;
 using TSQR.Common.WebApi.Tenancy;
 
 namespace TSQR.Common.WebApi;
@@ -89,26 +86,10 @@ public sealed class TsqrExceptionHandler(ILogger<TsqrExceptionHandler> logger) :
         string? entityName,
         CancellationToken cancellationToken)
     {
-        context.Response.StatusCode = statusCode;
-        context.Response.ContentType = "application/problem+json";
+        var extensions = string.IsNullOrWhiteSpace(entityName)
+            ? null
+            : new Dictionary<string, object?> { ["entity"] = entityName };
 
-        var problem = new ProblemDetails
-        {
-            Status = statusCode,
-            Title = title,
-            Detail = detail,
-            Type = type,
-        };
-
-        problem.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
-
-        var correlationId = context.GetCorrelationId();
-        if (!string.IsNullOrWhiteSpace(correlationId))
-            problem.Extensions["correlationId"] = correlationId;
-
-        if (!string.IsNullOrWhiteSpace(entityName))
-            problem.Extensions["entity"] = entityName;
-
-        await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken);
+        await ProblemDetailsWriter.WriteAsync(context, statusCode, title, detail, type, extensions, cancellationToken);
     }
 }
