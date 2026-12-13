@@ -135,7 +135,7 @@ public class ResultHttpExtensionsTests
         var body = new MemoryStream();
         var context = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider(),
+            RequestServices = new ServiceCollection().AddLogging().AddMvcCore().Services.BuildServiceProvider(),
         };
         context.Response.Body = body;
         if (correlationId is not null)
