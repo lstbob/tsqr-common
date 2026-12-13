@@ -233,7 +233,7 @@ public sealed class IntegrationEventEnvelopeTests
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 
         Assert.Equal(new Version(1, 8, 0), new Version(version.Major, version.Minor, version.Build));
-        Assert.StartsWith("1.8.0", informational);
+        Assert.StartsWith("1.9.0", informational);
     }
 
     private static void AssertDefaults(OutboxMessage m)
