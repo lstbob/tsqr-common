@@ -17,6 +17,10 @@ public class PermissionAuthorizationTests
     [InlineData("Admin", Permissions.SoupKitchenManage)]
     [InlineData("Repairman", Permissions.ToolsOperate)]
     [InlineData("Regular", Permissions.ReservationsSelfService)]
+    [InlineData("Regular", Permissions.ToolsBorrow)]
+    [InlineData("Repairman", Permissions.ToolsBorrow)]
+    [InlineData("LocationCoordinator", Permissions.ToolsBorrow)]
+    [InlineData("Admin", Permissions.ToolsBorrow)]
     public async Task RoleFallback_GrantsKnownPermission(string role, string permission)
     {
         var context = CreateContext(role, permission);
@@ -32,6 +36,7 @@ public class PermissionAuthorizationTests
     [InlineData("LocationCoordinator", Permissions.UsersManage)]
     [InlineData("Repairman", Permissions.SoupKitchenManage)]
     [InlineData("Regular", Permissions.SoupKitchenManage)]
+    [InlineData("Regular", Permissions.ToolsOperate)]
     public async Task RoleFallback_RejectsUnknownPermission(string role, string permission)
     {
         var context = CreateContext(role, permission);
