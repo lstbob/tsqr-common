@@ -45,7 +45,10 @@ public abstract class SqlRepository<TEntity, TId>(IDbSession session)
             parameters.Add(name, value);
         }
 
-        var sql = $"INSERT INTO {TableName} ({string.Join(", ", columns.Keys)}) VALUES ({string.Join(", ", names)}) " +
+        var target = columns.Count == 0
+            ? "DEFAULT VALUES"
+            : $"({string.Join(", ", columns.Keys)}) VALUES ({string.Join(", ", names)})";
+        var sql = $"INSERT INTO {TableName} {target} " +
                   $"RETURNING {IdColumn} AS \"Id\", {RowVersionSql} AS \"RowVersion\"";
         var row = (IDictionary<string, object>)await Session.Connection.QuerySingleAsync<dynamic>(
             new CommandDefinition(sql, parameters, Session.Transaction, cancellationToken: cancellationToken));
@@ -83,6 +86,9 @@ public abstract class SqlRepository<TEntity, TId>(IDbSession session)
             parameters.Add(name, value);
         }
 
+        if (assignments.Count == 0)
+            assignments.Add($"{IdColumn} = {IdColumn}");
+
         var sql = $"UPDATE {TableName} SET {string.Join(", ", assignments)} " +
                   $"WHERE {IdColumn} = @Id AND {RowVersionSql} = @RowVersion RETURNING {RowVersionSql} AS \"RowVersion\"";
         var newVersion = await Session.Connection.QuerySingleOrDefaultAsync<long?>(
@@ -110,6 +116,6 @@ public abstract class SqlRepository<TEntity, TId>(IDbSession session)
         return parameters;
     }
 
-    private static ConcurrencyConflictException Conflict(TEntity entity) =>
-        new(typeof(TEntity).Name, Convert.ToString(entity.Id, CultureInfo.InvariantCulture) ?? string.Empty);
+    private ConcurrencyConflictException Conflict(TEntity entity) =>
+        new(typeof(TEntity).Name, Convert.ToString(ToIdParameter(entity.Id), CultureInfo.InvariantCulture) ?? string.Empty);
 }
