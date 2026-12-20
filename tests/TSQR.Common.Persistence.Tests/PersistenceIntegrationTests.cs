@@ -287,4 +287,60 @@ public class PersistenceIntegrationTests(PersistenceFixture fixture) : IClassFix
 
         Assert.Equal(0, await CountByCodeAsync(code));
     }
+
+    [Fact]
+    public async Task RepositoryMethods_WithCancelledToken_ThrowOperationCanceled()
+    {
+        var seeded = await SeedAsync("cancel-me");
+        var widget = await LoadAsync(seeded.Id);
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var token = cts.Token;
+
+        var operations = new Func<WidgetRepository, Task>[]
+        {
+            repo => repo.AddAsync(new Widget(new WidgetId(0), "never"), token),
+            repo => repo.GetByIdAsync(seeded.Id, token),
+            repo => repo.UpdateAsync(widget, token),
+            repo => repo.DeleteAsync(widget, token),
+        };
+
+        foreach (var operation in operations)
+        {
+            var (uow, repo) = await BeginAsync();
+            await using (uow)
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation(repo));
+        }
+
+        Assert.Equal("cancel-me", (await RowAsync(seeded.Id.Value)).Name);
+    }
+}
+
+public class DapperUnitOfWorkCancellationTests
+{
+    private sealed class TokenObservingFactory : IDbConnectionFactory
+    {
+        public CancellationToken Observed { get; private set; }
+
+        public Task<System.Data.Common.DbConnection> OpenConnectionAsync(CancellationToken cancellationToken = default)
+        {
+            Observed = cancellationToken;
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult<System.Data.Common.DbConnection>(new FakeDbConnection());
+        }
+    }
+
+    [Fact]
+    public async Task BeginAsync_WithCancelledToken_PassesTokenToFactoryAndThrows()
+    {
+        var factory = new TokenObservingFactory();
+        var uow = new DapperUnitOfWork(factory);
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => uow.BeginAsync(cts.Token));
+
+        Assert.Equal(cts.Token, factory.Observed);
+        Assert.Throws<InvalidOperationException>(() => uow.Transaction);
+    }
 }
