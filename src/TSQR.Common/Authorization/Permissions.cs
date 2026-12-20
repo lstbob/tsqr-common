@@ -20,6 +20,7 @@ public static class Permissions
 
     public const string ToolsManage = "tools.manage";
     public const string ToolsOperate = "tools.operate";
+    public const string ToolsBorrow = "tools.borrow";
     public const string LoansManage = "loans.manage";
 
     public const string CommunitiesManage = "communities.manage";
@@ -39,6 +40,7 @@ public static class Permissions
         ReservationsComplete,
         ToolsManage,
         ToolsOperate,
+        ToolsBorrow,
         LoansManage,
         CommunitiesManage,
         GeographyManage,

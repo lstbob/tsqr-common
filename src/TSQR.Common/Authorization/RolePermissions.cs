@@ -19,14 +19,16 @@ public static class RolePermissions
                 Permissions.ReservationsComplete,
                 Permissions.ToolsManage,
                 Permissions.ToolsOperate,
+                Permissions.ToolsBorrow,
                 Permissions.CommunitiesManage,
                 Permissions.SupportManage,
                 Permissions.SoupKitchenManage),
             ["Repairman"] = Set(
                 Permissions.ReservationsSelfService,
                 Permissions.ReservationsConfirmPickup,
-                Permissions.ToolsOperate),
-            ["Regular"] = Set(Permissions.ReservationsSelfService),
+                Permissions.ToolsOperate,
+                Permissions.ToolsBorrow),
+            ["Regular"] = Set(Permissions.ReservationsSelfService, Permissions.ToolsBorrow),
         };
 
     public static IReadOnlySet<string> ForRole(string? role)

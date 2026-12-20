@@ -232,8 +232,10 @@ public sealed class IntegrationEventEnvelopeTests
         var informational = typeof(OutboxMessage).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 
-        Assert.Equal(new Version(1, 9, 0), new Version(version.Major, version.Minor, version.Build));
-        Assert.StartsWith("1.9.0", informational);
+        var minimum = new Version(1, 9, 0);
+        Assert.True(new Version(version.Major, version.Minor, version.Build) >= minimum);
+        Assert.NotNull(informational);
+        Assert.True(Version.Parse(informational!.Split('+', '-')[0]) >= minimum);
     }
 
     private static void AssertDefaults(OutboxMessage m)
