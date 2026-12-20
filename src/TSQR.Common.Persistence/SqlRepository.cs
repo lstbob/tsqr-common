@@ -86,11 +86,10 @@ public abstract class SqlRepository<TEntity, TId>(IDbSession session)
             parameters.Add(name, value);
         }
 
-        if (assignments.Count == 0)
-            assignments.Add($"{IdColumn} = {IdColumn}");
-
-        var sql = $"UPDATE {TableName} SET {string.Join(", ", assignments)} " +
-                  $"WHERE {IdColumn} = @Id AND {RowVersionSql} = @RowVersion RETURNING {RowVersionSql} AS \"RowVersion\"";
+        var sql = assignments.Count == 0
+            ? $"SELECT {RowVersionSql} AS \"RowVersion\" FROM {TableName} WHERE {IdColumn} = @Id AND {RowVersionSql} = @RowVersion"
+            : $"UPDATE {TableName} SET {string.Join(", ", assignments)} " +
+              $"WHERE {IdColumn} = @Id AND {RowVersionSql} = @RowVersion RETURNING {RowVersionSql} AS \"RowVersion\"";
         var newVersion = await Session.Connection.QuerySingleOrDefaultAsync<long?>(
             new CommandDefinition(sql, parameters, Session.Transaction, cancellationToken: cancellationToken));
         if (newVersion is null)
