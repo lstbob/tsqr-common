@@ -180,6 +180,7 @@ public class PersistenceIntegrationTests(PersistenceFixture fixture) : IClassFix
             second.Rename("fretsaw");
             var ex = await Assert.ThrowsAsync<ConcurrencyConflictException>(() => repo2.UpdateAsync(second));
             Assert.Equal("Widget", ex.EntityName);
+            Assert.Equal(seeded.Id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), ex.EntityId);
             await uow2.RollbackAsync();
         }
 
@@ -222,6 +223,7 @@ public class PersistenceIntegrationTests(PersistenceFixture fixture) : IClassFix
         {
             var ex = await Assert.ThrowsAsync<ConcurrencyConflictException>(() => repo2.DeleteAsync(second));
             Assert.Equal("Widget", ex.EntityName);
+            Assert.Equal(seeded.Id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), ex.EntityId);
             await uow2.RollbackAsync();
         }
 
@@ -250,6 +252,7 @@ public class PersistenceIntegrationTests(PersistenceFixture fixture) : IClassFix
             var ex = await Assert.ThrowsAsync<ConcurrencyConflictException>(() =>
                 change == "update" ? repo2.UpdateAsync(stale) : repo2.DeleteAsync(stale));
             Assert.Equal("Widget", ex.EntityName);
+            Assert.Equal(seeded.Id.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), ex.EntityId);
             await uow2.RollbackAsync();
         }
     }
