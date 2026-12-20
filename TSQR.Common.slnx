@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/TSQR.Common.Messaging.RabbitMq/TSQR.Common.Messaging.RabbitMq.csproj" />
+    <Project Path="src/TSQR.Common.Persistence/TSQR.Common.Persistence.csproj" />
     <Project Path="src/TSQR.Common.WebApi/TSQR.Common.WebApi.csproj" />
     <Project Path="src/TSQR.Common/TSQR.Common.csproj" />
   </Folder>
