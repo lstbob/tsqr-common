@@ -43,6 +43,21 @@ public sealed class IntegrationEventConsumerService : BackgroundService
         var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
         _channel = channel;
 
+        if (_rabbit.DeclareTopology)
+        {
+            await DeclareTopologyAsync(channel, cancellationToken);
+        }
+        else
+        {
+            await RequireTopologyAsync(channel, cancellationToken);
+        }
+
+        await channel.BasicQosAsync(0, (ushort)_options.PrefetchCount, false, cancellationToken);
+        await base.StartAsync(cancellationToken);
+    }
+
+    private async Task DeclareTopologyAsync(IChannel channel, CancellationToken cancellationToken)
+    {
         await channel.ExchangeDeclareAsync(
             RabbitMqIntegrationEventTransport.ExchangeName, ExchangeType.Topic, true, false,
             cancellationToken: cancellationToken);
@@ -65,9 +80,15 @@ public sealed class IntegrationEventConsumerService : BackgroundService
                 _topology.QueueName, RabbitMqIntegrationEventTransport.ExchangeName, key,
                 cancellationToken: cancellationToken);
         }
+    }
 
-        await channel.BasicQosAsync(0, (ushort)_options.PrefetchCount, false, cancellationToken);
-        await base.StartAsync(cancellationToken);
+    private async Task RequireTopologyAsync(IChannel channel, CancellationToken cancellationToken)
+    {
+        await ExistingTopology.RequireExchangeAsync(
+            channel, RabbitMqIntegrationEventTransport.ExchangeName, cancellationToken);
+        await ExistingTopology.RequireExchangeAsync(channel, _topology.DeadLetterExchangeName, cancellationToken);
+        await ExistingTopology.RequireQueueAsync(channel, _topology.DeadLetterQueueName, cancellationToken);
+        await ExistingTopology.RequireQueueAsync(channel, _topology.QueueName, cancellationToken);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

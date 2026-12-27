@@ -84,12 +84,21 @@ public sealed class RabbitMqPublishChannel : IRabbitMqPublishChannel, IAsyncDisp
                     publisherConfirmationsEnabled: true,
                     publisherConfirmationTrackingEnabled: true),
                 ct);
-            await _channel.ExchangeDeclareAsync(
-                RabbitMqIntegrationEventTransport.ExchangeName,
-                ExchangeType.Topic,
-                durable: true,
-                autoDelete: false,
-                cancellationToken: ct);
+            if (_options.DeclareTopology)
+            {
+                await _channel.ExchangeDeclareAsync(
+                    RabbitMqIntegrationEventTransport.ExchangeName,
+                    ExchangeType.Topic,
+                    durable: true,
+                    autoDelete: false,
+                    cancellationToken: ct);
+            }
+            else
+            {
+                await ExistingTopology.RequireExchangeAsync(
+                    _channel, RabbitMqIntegrationEventTransport.ExchangeName, ct);
+            }
+
             return _channel;
         }
         finally
