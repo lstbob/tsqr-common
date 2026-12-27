@@ -9,4 +9,5 @@ public sealed class RabbitMqOptions
     public string User { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
     public string VirtualHost { get; set; } = "/";
+    public bool DeclareTopology { get; set; } = true;
 }
