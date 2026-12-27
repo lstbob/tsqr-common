@@ -209,6 +209,29 @@ public class RabbitMqTransportTests
             () => provider.GetRequiredService<IOptions<RabbitMqOptions>>().Value);
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("true", true)]
+    [InlineData("false", false)]
+    public void DeclareTopology_is_read_from_the_configuration(string? value, bool expected)
+    {
+        var configuration = TestSupport.Config();
+        if (value is not null)
+        {
+            configuration["RabbitMq:DeclareTopology"] = value;
+        }
+
+        foreach (var services in new[]
+        {
+            new ServiceCollection().AddTsqrRabbitMqTransport(configuration),
+            new ServiceCollection().AddTsqrIntegrationEventConsumer(configuration),
+        })
+        {
+            using var provider = services.BuildServiceProvider();
+            Assert.Equal(expected, provider.GetRequiredService<IOptions<RabbitMqOptions>>().Value.DeclareTopology);
+        }
+    }
+
     [Fact]
     public void TSQR_Common_stays_free_of_the_RabbitMQ_client()
     {

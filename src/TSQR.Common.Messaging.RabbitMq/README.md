@@ -37,6 +37,22 @@ For service `S` the consumer declares at start:
 - exchange `S.integration-events.dlx`: durable fanout dead-letter exchange;
 - queue `S.integration-events.dlq`: durable quorum queue bound to the dead-letter exchange.
 
+### Topology that already exists
+
+Set `RabbitMq:DeclareTopology` to `false` (the default is `true`) when the broker creates the topology. The publisher and the consumer then declare and bind nothing. They only make sure that the exchanges and the queues exist. If one is missing, the start fails with a `RabbitMqTopologyMissingException` that names it.
+
+The broker user then needs these permissions only:
+
+| Permission | Pattern |
+| --- | --- |
+| configure | `^$` |
+| write | `^tsqr\.integration-events$` |
+| read | the queue and the dead-letter queue of the service |
+
+The broker must also bind the queue with the event name of each handler. The consumer cannot see a missing binding.
+
+### Delivery limit
+
 Changing `DeliveryLimit` on an existing queue makes the redeclare fail with `PRECONDITION_FAILED`. Recreate the queue, or set the limit with a policy instead.
 
 ### Guarantees
