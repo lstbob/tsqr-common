@@ -39,7 +39,7 @@ For service `S` the consumer declares at start:
 
 ### Topology that already exists
 
-Set `RabbitMq:DeclareTopology` to `false` (the default is `true`) when the broker creates the topology. The publisher and the consumer then declare and bind nothing. They only make sure that the exchanges and the queues exist. If one is missing, the start fails with a `RabbitMqTopologyMissingException` that names it.
+Set `RabbitMq:DeclareTopology` to `false` (the default is `true`) when the broker creates the topology. The publisher and the consumer then declare and bind nothing. They only make sure that the shared exchange and the queues exist. If one is missing, the start fails with a `RabbitMqTopologyMissingException` that names it.
 
 The broker user then needs these permissions only:
 
@@ -49,7 +49,7 @@ The broker user then needs these permissions only:
 | write | `^tsqr\.integration-events$` |
 | read | the queue and the dead-letter queue of the service |
 
-The broker must also bind the queue with the event name of each handler. The consumer cannot see a missing binding.
+The broker must also bind the queue with the event name of each handler. The consumer cannot see a missing binding or a missing dead-letter exchange.
 
 ### Delivery limit
 
@@ -57,7 +57,7 @@ Changing `DeliveryLimit` on an existing queue makes the redeclare fail with `PRE
 
 ### Guarantees
 
-Delivery is at-least-once. For each message the consumer begins a transaction, calls `IInboxStore.TryBeginAsync(messageId, ServiceName)`, calls the handlers, commits, then acks. A message that the inbox already holds is acked without calling a handler. If a handler or the commit fails, the transaction is rolled back and the message is nacked with requeue, so the broker redelivers it up to `DeliveryLimit` times and then moves it to the DLQ. A message with no valid GUID `message_id`, an unregistered type or an unreadable body goes to the DLQ at once.
+Delivery is at-least-once. For each message the consumer begins a transaction, calls `IInboxStore.TryBeginAsync(messageId, ServiceName)`, calls the handlers, commits, then acks. A message that the inbox already holds is acked without calling a handler. If a handler or the commit fails, the transaction is rolled back and the message is rejected with requeue, so the broker redelivers it up to `DeliveryLimit` times and then moves it to the DLQ. A message with no valid GUID `message_id`, an unregistered type or an unreadable body goes to the DLQ at once.
 
 ### Inbox table
 

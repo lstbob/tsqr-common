@@ -12,7 +12,7 @@ namespace TSQR.Common.Messaging.RabbitMq.Tests;
 
 public sealed class ConsumerFixture : IAsyncLifetime
 {
-    public RabbitMqContainer Rabbit { get; } = new RabbitMqBuilder("rabbitmq:3.13-management").Build();
+    public RabbitMqContainer Rabbit { get; } = new RabbitMqBuilder("rabbitmq:4.4.2-management@sha256:55a4d0c7057da93a9888eaba861745a673c863b6fd161e2bb01f0de4802c1df5").Build();
     public PostgreSqlContainer Postgres { get; } = new PostgreSqlBuilder("postgres:16").Build();
 
     public async Task InitializeAsync()

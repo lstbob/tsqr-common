@@ -86,7 +86,6 @@ public sealed class IntegrationEventConsumerService : BackgroundService
     {
         await ExistingTopology.RequireExchangeAsync(
             channel, RabbitMqIntegrationEventTransport.ExchangeName, cancellationToken);
-        await ExistingTopology.RequireExchangeAsync(channel, _topology.DeadLetterExchangeName, cancellationToken);
         await ExistingTopology.RequireQueueAsync(channel, _topology.DeadLetterQueueName, cancellationToken);
         await ExistingTopology.RequireQueueAsync(channel, _topology.QueueName, cancellationToken);
     }
@@ -108,7 +107,7 @@ public sealed class IntegrationEventConsumerService : BackgroundService
                     await channel.BasicAckAsync(args.DeliveryTag, false, CancellationToken.None);
                     break;
                 case IntegrationEventConsumeOutcome.Retry:
-                    await channel.BasicNackAsync(args.DeliveryTag, false, true, CancellationToken.None);
+                    await channel.BasicRejectAsync(args.DeliveryTag, true, CancellationToken.None);
                     break;
                 default:
                     await channel.BasicNackAsync(args.DeliveryTag, false, false, CancellationToken.None);
