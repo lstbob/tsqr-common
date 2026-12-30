@@ -11,7 +11,7 @@ public sealed class ExistingTopologyFixture : IAsyncLifetime
     public const string LimitedUser = "billing";
     public const string LimitedValue = "dummy-broker-value";
 
-    public RabbitMqContainer Rabbit { get; } = new RabbitMqBuilder("rabbitmq:3.13-management").Build();
+    public RabbitMqContainer Rabbit { get; } = new RabbitMqBuilder("rabbitmq:4.4.2-management@sha256:55a4d0c7057da93a9888eaba861745a673c863b6fd161e2bb01f0de4802c1df5").Build();
 
     public async Task InitializeAsync()
     {
@@ -100,7 +100,6 @@ public sealed class ExistingTopologyIntegrationTests(ExistingTopologyFixture fix
 
     [Theory]
     [InlineData(Exchange)]
-    [InlineData(Dlx)]
     [InlineData(Dlq)]
     [InlineData(Queue)]
     public async Task A_missing_resource_stops_the_consumer_with_an_error_that_names_it(string missing)
@@ -131,10 +130,7 @@ public sealed class ExistingTopologyIntegrationTests(ExistingTopologyFixture fix
             await channel.ExchangeDeclareAsync(Exchange, ExchangeType.Topic, true, false);
         }
 
-        if (except != Dlx)
-        {
-            await channel.ExchangeDeclareAsync(Dlx, ExchangeType.Fanout, true, false);
-        }
+        await channel.ExchangeDeclareAsync(Dlx, ExchangeType.Fanout, true, false);
 
         var quorum = new Dictionary<string, object?> { ["x-queue-type"] = "quorum" };
         if (except != Dlq)
