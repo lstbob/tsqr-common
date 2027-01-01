@@ -9,13 +9,13 @@ Feature: Liveness and readiness health checks are separate
     When an anonymous caller requests the health path
     Then the response status is 200
 
-  @api @REQ-2
+  @unit @REQ-2
   Scenario: The health path stays up while the database is down
     Given a service whose database is unreachable
     When an anonymous caller requests the health path
     Then the response status is 200
 
-  @api @REQ-3
+  @unit @REQ-3
   Scenario: The readiness path fails while the database is down
     Given a service whose database is unreachable
     When an anonymous caller requests the readiness path
